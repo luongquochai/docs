@@ -1,0 +1,166 @@
+---
+sidebarTitle: Connect AI clients via MCP
+title: Connect Claude Code, Cursor, VS Code and Codex to API Lab
+description: Create an MCP connection token and add the API Lab MCP Server to your AI client in a few minutes.
+---
+
+This guide connects an AI client to your API Lab workspace through the [API Lab MCP Server](/documentation/features/mcp-server), so the agent can read and run your collections, requests, environments and test cases.
+
+## Before you start
+
+- An API Lab account you can sign in to.
+- An MCP-capable client: Claude Code, Cursor, VS Code, Claude Desktop, Codex, or any client that supports remote HTTP MCP servers.
+- The gateway URL:
+  - API Lab cloud: `https://mcp.apilab.work/mcp`
+  - Self-hosted / local: `http://localhost:4000/mcp` (default port of the gateway)
+
+## Step 1 — Create an MCP connection token
+
+1. In API Lab, open **MCP** in the left sidebar (the **MCP Access** page), section **MCP Connections**.
+2. Click **New Connection**:
+   - **Name** — something you'll recognise, e.g. `Claude Code — laptop`.
+   - **Workspace** — Personal, a team, or several.
+   - **Capabilities** — pick a preset. To read **and run** requests you need at least the read capabilities plus `requests:plan` and `requests:execute`. Add `tests:write` if the agent should propose test cases, and `requests:execute_destructive` if it may run `DELETE` calls.
+   - **Expiry** — recommended.
+3. Click **Create Connection** and copy the token (`apilab_sk_…`). **It is shown only once.**
+
+The reveal dialog also shows ready-to-copy configs for each client below — with your token already filled in.
+
+<Note>
+A tool the token isn't allowed to use simply **doesn't appear** in your client. Missing tools almost always mean missing capabilities.
+</Note>
+
+## Step 2 — Add the server to your client
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --transport http apilab https://mcp.apilab.work/mcp \
+      --header "Authorization: Bearer apilab_sk_xxx"
+    ```
+
+    By default the server is added for the current project only. To use it everywhere add `--scope user`.
+
+    Or check a `.mcp.json` into the project root, reading the token from an environment variable:
+
+    ```json
+    {
+      "mcpServers": {
+        "apilab": {
+          "type": "http",
+          "url": "https://mcp.apilab.work/mcp",
+          "headers": { "Authorization": "Bearer ${APILAB_TOKEN}" }
+        }
+      }
+    }
+    ```
+
+    ```bash
+    export APILAB_TOKEN=apilab_sk_xxx
+    ```
+  </Tab>
+  <Tab title="Cursor">
+    Add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
+
+    ```json
+    {
+      "mcpServers": {
+        "apilab": {
+          "url": "https://mcp.apilab.work/mcp",
+          "headers": { "Authorization": "Bearer apilab_sk_xxx" }
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="VS Code">
+    Add to `.vscode/mcp.json` — note VS Code uses the key `servers`:
+
+    ```json
+    {
+      "servers": {
+        "apilab": {
+          "type": "http",
+          "url": "https://mcp.apilab.work/mcp",
+          "headers": { "Authorization": "Bearer apilab_sk_xxx" }
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Codex">
+    Codex reads the token from an environment variable, so the config holds no secret. In `~/.codex/config.toml`:
+
+    ```toml
+    [mcp_servers.apilab]
+    url = "https://mcp.apilab.work/mcp"
+    bearer_token_env_var = "APILAB_MCP_TOKEN"
+    ```
+
+    Then, before starting Codex:
+
+    ```bash
+    export APILAB_MCP_TOKEN="apilab_sk_xxx"
+    ```
+  </Tab>
+  <Tab title="Claude Desktop">
+    Copy the **Claude Desktop** snippet from the connection's reveal dialog into `claude_desktop_config.json` and restart Claude Desktop.
+  </Tab>
+</Tabs>
+
+<Warning>
+Never commit a real token. Use an environment variable as shown above, and revoke the connection in API Lab if a token leaks.
+</Warning>
+
+If the token reaches more than one workspace and you want to pin one, add the header `"x-agent-workspace": "personal"` or `"x-agent-workspace": "team:<team-id>"`. Otherwise just name the workspace in your prompt.
+
+## Step 3 — Check the connection
+
+For Claude Code:
+
+```bash
+claude mcp list
+```
+
+You should see `apilab: https://mcp.apilab.work/mcp (HTTP) - ✓ Connected`. Inside a `claude` session, `/mcp` shows the status and the tool list (`list_workspaces`, `list_collections`, `plan_request`, `execute_planned_action`, …). Other clients show the connected server and its tools in their MCP settings panel.
+
+## Step 4 — Try it
+
+Ask in plain language:
+
+> List my API Lab workspaces and the collections in each.
+
+> Find the login request in the "Auth" collection, run it against staging and show me the response.
+
+> Read `POST /orders` and propose test cases covering boundary and security cases — don't accept them yet, I want to review first.
+
+> What is `baseUrl` set to for the Payments collection? Point it at the new staging host.
+
+## How a run works
+
+The agent does **not** write a request and fire it. Every run is two steps:
+
+1. **`plan_request`** — the server builds the request from what's saved in API Lab, resolves variables and evaluates policy.
+2. **`execute_planned_action`** — runs exactly what was planned and records evidence.
+
+Requests against a **production** environment (and critical-risk calls elsewhere) pop up a confirmation dialog in your client. You answer it — the agent can't answer for you.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Failed to connect` or `401` | Token is wrong, expired or revoked. Create or rotate it, then re-add the server (`claude mcp remove apilab` then add again). |
+| A tool is missing (e.g. no `create_test_cases`) | The token lacks that capability. Create a connection with broader capabilities. |
+| `WORKSPACE_REQUIRED` | The token reaches several workspaces. Name the workspace in your prompt or set `x-agent-workspace`. |
+| `unresolved_environment_variables` | A variable like `<<baseUrl>>` has no value. Link an environment to the collection or set the variable. |
+| `Authorization` header refused at plan time | Sensitive headers must reference a `secret: true` variable, e.g. `Bearer <<token>>` — not a pasted token. |
+| `PLAN_STALE` | The request or a variable changed after planning. Ask the agent to plan again. |
+| The target is `localhost` or a private network | Set up an [MCP Relay](/documentation/features/mcp-server#mcp-relay-reaching-localhost-and-private-networks) and grant `requests:execute_local`. |
+
+## Disconnect
+
+```bash
+claude mcp remove apilab
+```
+
+Then revoke the connection on the **MCP Access** page if you no longer need the token.

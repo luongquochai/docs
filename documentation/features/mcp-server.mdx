@@ -1,0 +1,197 @@
+---
+sidebarTitle: MCP Server
+title: API Lab MCP Server
+description: Give Claude Code, Cursor, VS Code, Codex or any MCP client safe access to your collections, requests, environments and test cases — with policy, secrets and evidence kept on the server.
+---
+
+The **API Lab MCP Server** lets an AI agent work with your API Lab workspace over the [Model Context Protocol](https://modelcontextprotocol.io). The agent can browse collections, read requests and their OpenAPI documentation, run requests, author test cases and manage environments — without ever composing a raw request or seeing your secrets.
+
+It is a **remote MCP server** speaking Streamable HTTP:
+
+```
+https://mcp.apilab.work/mcp
+```
+
+Authentication is a bearer token you create in API Lab. There is nothing to install.
+
+<Card title="Connect your AI client" icon="plug" href="/guides/articles/connect-ai-clients-to-apilab-mcp">
+  Step-by-step setup for Claude Code, Cursor, VS Code, Claude Desktop and Codex.
+</Card>
+
+## Why it's different: the agent never composes the request
+
+Most API tools exposed over MCP give the model a `send_request(url, method, headers, body)` tool. That lets the model rewrite URLs, see credentials, and run something other than what you approved.
+
+API Lab splits every run into two steps, through a server-side layer called the **Agent Control Plane**:
+
+```
+plan_request(requestId)         → the server builds the request from stored data,
+                                   resolves variables, applies auth, judges policy,
+                                   returns plannedActionId + policy decision
+                                           ↓
+                                   (if required) a person approves
+                                           ↓
+execute_planned_action(planId)  → runs exactly the fingerprinted plan,
+                                   records evidence, returns the result
+```
+
+- **The model chooses which saved request to run — not its content.** What runs is the same request you see when you press Send.
+- **Plans are fingerprinted.** If the request, environment or a collection variable changes after planning, the plan is reported as stale (`PLAN_STALE`) and must be planned again.
+- **Secrets resolve only at execution.** A `secret: true` variable stays a placeholder in the plan; the model never sees its value.
+- **Every run leaves evidence** — who ran it, under which plan, with what result, plus a hash of the response body (never the body itself).
+
+## Policy: when a person has to approve
+
+Each plan is judged by a policy matrix, first match wins:
+
+| # | Condition | Decision |
+|---|---|---|
+| 1 | The operation cannot be classified | Deny |
+| 2 | Destructive (e.g. `DELETE`) and the token lacks `requests:execute_destructive` | Deny |
+| 3 | Target environment is **production** | Requires approval |
+| 4 | Risk scores **critical** outside production (destructive **and** marked sensitive) | Requires approval |
+| 5 | Destructive outside production, capability held | Allow |
+| 6 | Read or write, token holds `requests:execute` | Allow |
+| 7 | Anything else | Deny |
+
+In short: **production — and critical-risk calls elsewhere — stop for a person; everything else is decided by what the token is allowed to do.** An environment is classified as development, staging or production in its settings; an unclassified environment counts as staging.
+
+When approval is required, the agent cannot answer for you. Your MCP client shows a real confirmation prompt, you accept or decline it, and the answer — including a refusal — is recorded in the audit trail.
+
+<Note>
+Each plan also carries a **risk level** (low / medium / high / critical), computed from whether the call writes or deletes, whether it targets production, and whether the request is marked **sensitive** in its Design tab. You see it in `plan_request` and `get_action`.
+</Note>
+
+## Secrets stay protected
+
+- Sensitive headers (`Authorization`, `x-api-key`, `Cookie`, …) may contain **only** a variable reference such as `Bearer <<token>>`, and that variable must be `secret: true`. A token pasted directly into the header is refused at plan time.
+- `get_environment` returns ordinary variable values, but for a secret only its key and whether it is set.
+- Secret values are encrypted at rest and exist in plain form only in memory while a request runs — never in a plan, evidence row, export or log.
+- An SSRF guard blocks internal addresses. Self-hosters can add an outbound allowlist with `AGENT_ALLOWED_HOSTS`.
+
+## MCP connections (tokens)
+
+Open **MCP** in the left sidebar (the **MCP Access** page). The **MCP Connections** section lists the tokens your agents use.
+
+### Create a connection
+
+1. Click **New Connection** and give it a name, e.g. `Cursor — Design Agent`.
+2. Choose the **workspace**: your personal workspace, a team, every team you're in, or personal and every team.
+3. Pick a **capability preset** or customize:
+   - **Read-only** — browse workspaces, requests, test cases and environments.
+   - **Author** — read-only plus create/update/delete requests, manage collections, and propose test cases.
+   - **Full access** — everything your role allows, including running requests.
+4. Choose an **expiry** (an expiry is recommended; tokens can be revoked at any time).
+5. Click **Create Connection** and **copy the token now** — it looks like `apilab_sk_…` and is shown **only once**. The dialog also gives you a ready-to-paste config for VS Code / Cursor, Claude Desktop, Codex and a generic client.
+
+From the list you can **Rotate token** (the old one stops working immediately) or **Revoke** a connection.
+
+### Capabilities
+
+| Group | Capability | Allows |
+|---|---|---|
+| Discovery | `workspace:read` | List workspaces and metadata |
+| | `requests:read` | Browse and search requests |
+| | `tests:read` | Read test cases, including drafts |
+| | `environments:read` | List environments and variable names (never secret values) |
+| Authoring | `requests:create` | Save new requests into a collection |
+| | `requests:update` | Edit saved requests and their order |
+| | `requests:delete` | Delete saved requests — always asks first |
+| | `workspace:manage` | Create, rename, move, delete collections; link environments |
+| | `tests:write` | Propose test cases as drafts awaiting your approval |
+| | `environments:write` | Create and update environment variables, including secrets |
+| Execution | `requests:plan` | Resolve immutable action plans |
+| | `requests:execute` | Execute planned actions (subject to policy) |
+| | `requests:execute_destructive` | Execute destructive calls such as `DELETE` (still subject to policy) |
+| | `requests:execute_local` | Reach localhost / private-network targets through an MCP Relay |
+| Audit | `evidence:read` | Read execution evidence and response metadata |
+| | `approvals:read` | See the queue of actions waiting on a person |
+| | `approvals:approve` | Confirm a gated action of your own |
+
+Capabilities are a **ceiling**, not a grant: the effective rights of a call are what your **current role** in the workspace allows **intersected with** the token's capabilities. Demote someone in a team and their tokens narrow immediately.
+
+<Tip>
+A tool the token isn't allowed to use is **hidden** from the agent rather than failing. If your agent says it has no `create_test_cases` tool, the token is missing `tests:write`.
+</Tip>
+
+## Tools
+
+**Discover the workspace** — `list_workspaces` · `list_collections` · `get_collection` · `list_requests` · `search_requests` · `get_request` · `get_document`
+
+`get_request` also returns `requiredFields` (mandatory params, body fields and headers) read from the request's OpenAPI metadata. `get_document` returns the OpenAPI 3.0 document for a request or a whole collection.
+
+**Run requests** — `plan_request` · `execute_planned_action` · `plan_collection_run` · `get_action` · `list_actions` · `list_pending_confirmations` · `confirm_planned_action` · `get_approval_status`
+
+`plan_collection_run` only advises — order, method mix, any destructive steps. The agent then runs each request through its own plan/execute cycle, so every request keeps its own fingerprint, confirmation and evidence.
+
+**Manage collections and requests** — `create_collection` · `rename_collection` · `move_collection` · `duplicate_collection` · `delete_collection` · `import_collection` · `export_collection` · `create_request` · `update_request` · `delete_request` · `reorder_requests`
+
+`import_collection` accepts Postman collections, OpenAPI documents and HAR recordings; `export_collection` writes API Lab, Postman or OpenAPI. Both deletes **always** ask for confirmation, and there is no undo.
+
+**Environments and variables** — `list_environments` · `get_environment` · `set_environment_variable` · `delete_environment_variable` · `link_environment` · `unlink_environment` · `set_collection_variable` · `delete_collection_variable`
+
+**Test cases** — `list_test_case_options` · `get_test_case_format` · `list_test_cases` · `create_test_cases` · `accept_test_cases` · `update_test_case` · `record_test_results`
+
+Agent-written test cases arrive as **drafts**. The agent should show them to you, and only after you agree call `accept_test_cases`. A case that expects HTTP 400 **passes** on 400 — success is defined by the case, not by a 2xx.
+
+**Automation scoring** — `get_automation_scoring` · `set_automation_score` · `delete_automation_score` · `compare_automation_scoring` · `save_automation_scoring_snapshot` · `list_automation_scoring_snapshots` · `set_automation_scoring_snapshot_official`
+
+The server also publishes MCP **resources** and **prompts** for clients that support them.
+
+## Variables and precedence
+
+When a request is planned, a template reference such as `<<baseUrl>>` (or Postman-style `{{baseUrl}}`) is resolved from, highest priority first:
+
+1. per-call `variables` passed to `plan_request`
+2. values set by the request's own pre-request script
+3. request variables
+4. collection variables (the deepest collection wins)
+5. the environment linked to the collection
+
+Predefined generators such as `<<$guid>>` and `<<$timestamp>>` are supported and resolved once per plan. A reference nothing defines is refused with `unresolved_environment_variables` naming the variable — fix it with `set_collection_variable`, `set_environment_variable` or `link_environment`.
+
+## MCP Relay: reaching localhost and private networks
+
+The hosted gateway cannot reach `localhost` or your company network. **MCP Relay** solves that through the **API Lab Agent** desktop app running on your machine:
+
+1. On the **MCP Access** page switch to **Relay Agents** and click **Connect Relay Agent**.
+2. Name it (e.g. `My Laptop`), pick **one** workspace, and copy the **Relay URL** and **credential** (shown once).
+3. In the API Lab Agent tray menu choose **MCP Relay**, paste both values and click **Connect**. The status turns **Online** once the tunnel is up.
+4. Give the MCP connection that should use it the `requests:execute_local` capability.
+
+The relay credential only opens the tunnel — it grants no execution rights by itself. Revoking it closes any open tunnel immediately.
+
+## Common errors
+
+| Error | Meaning / fix |
+|---|---|
+| `401` / failed to connect | Token is wrong, expired or revoked. Create or rotate it and update your client. |
+| A tool is missing | The token lacks the capability for it. |
+| `WORKSPACE_REQUIRED` | The token reaches several workspaces and the call didn't say which. Name the workspace in your prompt, or send the `x-agent-workspace` header (`personal` or `team:<id>`). |
+| `unresolved_environment_variables` | A `<<variable>>` has no value. Link an environment or set the variable. |
+| Sensitive header refused | The header holds a literal token, or references a variable that isn't `secret: true`. |
+| `PLAN_STALE` | Something changed after planning. Plan again. |
+| `auth_not_supported` | Basic, Digest, Hawk, AWS Signature and JWT auth can't run through the control plane yet; Bearer, API key and OAuth 2 can. |
+| `result: "FAILED"` with `status: "EXECUTED"` | The plan was used, but the call itself failed (DNS, connection refused, …). Read `error`. |
+
+## Self-hosting the gateway
+
+The gateway is a standalone process (`apps/apilab-mcp`) that talks to the backend's control plane:
+
+```
+MCP client ──HTTP/SSE──► MCP gateway ──► API Lab backend (control plane) ──► Postgres
+```
+
+| Variable | Meaning |
+|---|---|
+| `CONTROL_PLANE_URL` | Control plane endpoint, e.g. `https://app.example.com/v1` |
+| `INTERNAL_SERVICE_SECRET` | Shared secret between gateway and backend |
+| `PORT` | Gateway port (default `4000`) |
+| `SHUTDOWN_DRAIN_MS` | How long to drain on shutdown (default 30 s) |
+| `AGENT_ALLOWED_HOSTS` | Outbound host allowlist (backend; unset means unrestricted). Also editable by an admin. |
+
+Things to know before deploying:
+
+- **Sessions are pinned to one process** (30 minutes), because a pending confirmation prompt lives in memory. Use the routing in `nginx.example.conf`; consistent hashing does not work.
+- **The gateway drains on shutdown**: `/ready` returns 503 while `/health` stays 200, and a session with an open confirmation dialog is kept until it is answered or expires.
+- **Run exactly one backend replica** for now — live updates to the web app use in-memory pub/sub.

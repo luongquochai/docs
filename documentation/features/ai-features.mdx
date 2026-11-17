@@ -18,6 +18,15 @@ description: Optimize API Development and Testing Workflows with API Lab using A
 
 API Lab now offers a set of AI-powered features designed to simplify core stages of the API development lifecycle. These include renaming of API requests, generation of structured request payloads, and scripting capabilities for pre-request logic and test cases.
 
+<CardGroup cols={2}>
+  <Card title="AI Assistant" icon="comments" href="/documentation/features/ai-assistant">
+    Chat with an in-app assistant that finds, runs, edits and documents requests for you.
+  </Card>
+  <Card title="MCP Server" icon="plug" href="/documentation/features/mcp-server">
+    Let Claude Code, Cursor, VS Code or Codex work with your workspace safely.
+  </Card>
+</CardGroup>
+
 ### Enable AI-powered features
 
 To activate AI-powered features, follow these steps:
@@ -25,6 +34,8 @@ To activate AI-powered features, follow these steps:
 1. Open the **Settings** page within the API Lab application.
 2. Scroll to the **Experiments** section.
 3. Toggle the **AI Experiments** option to enable the features.
+
+<Note>The AI Experiments features on this page run on the AI provider configured on the API Lab server (self-hosters: set `AI_EXPERIMENTS_ENABLED` and `DEEPSEEK_API_KEY`). The [AI Assistant](/documentation/features/ai-assistant) is separate and uses the provider and key **you** configure.</Note>
 
 ### Rename API Requests
 
@@ -66,6 +77,10 @@ Develop can generate test cases for your API with option modal or custom prompt.
 3b. Select **Custom Prompt** to generate test cases with custom prompt.
 4. Select **Accept Change** to integrate it into the test case editor for execution.
 5. After accepting the test cases, you can run it by clicking the **Run** icon **( ▶️ )**.
+
+Test cases run through the same server-side control plane as MCP, so you must be signed in, the request must be **saved** to a collection, and requests to a production environment ask for confirmation. A case passes when the response matches its **expected** status — a case expecting `400` passes on `400`.
+
+<Tip>Prefer working from your own AI client? Agents connected through the [MCP Server](/documentation/features/mcp-server) can propose test cases as drafts for you to review and accept.</Tip>
 
 <Frame>
   <img className="block border border-black/5 rounded-md dark:border-white/5" src="/images/apilab/generate-testcases.png" />

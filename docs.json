@@ -83,6 +83,8 @@
               "documentation/features/widgets",
               "documentation/features/authorization",
               "documentation/features/ai-features",
+              "documentation/features/ai-assistant",
+              "documentation/features/mcp-server",
               "documentation/features/mock",
               "documentation/features/documentation",
               "documentation/features/rest-api-testing"
@@ -121,6 +123,7 @@
             "group": "Articles",
             "pages": [
               "guides/articles",
+              "guides/articles/connect-ai-clients-to-apilab-mcp",
               "guides/articles/set-up-opentelemetry-stack-with-docker",
               "guides/articles/audit-logs",
               "guides/articles/restful-api-testing-with-hoppscotch",

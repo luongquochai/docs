@@ -13,7 +13,7 @@ description: Write pre-request scripts and build tests.
 
       All further updates to scripting will be scoped to the experimental scripting sandbox, which is the default, and the preference can be updated from `Settings → Experiments`.
 
-      [Your feedback will be invaluable as we shape the next generation of API Lab scripting.](https://github.com/hoppscotch/hoppscotch/discussions/5221)
+      [Your feedback will be invaluable as we shape the next generation of API Lab scripting.](https://github.com/luongquochai/apilab/discussions)
     </Danger>
 
     <Note>
@@ -1254,8 +1254,8 @@ description: Write pre-request scripts and build tests.
 
     ```javascript
     // These expectations will pass
-    pw.expect("hoppscotch").toHaveLength(10);
-    pw.expect("hoppscotch").not.toHaveLength(9);
+    pw.expect("apilab").toHaveLength(6);
+    pw.expect("apilab").not.toHaveLength(5);
 
     pw.expect(["apple", "banana", "coconut"]).toHaveLength(3);
     pw.expect(["apple", "banana", "coconut"]).not.toHaveLength(4);
@@ -1267,8 +1267,8 @@ description: Write pre-request scripts and build tests.
 
     ```javascript
     // These expectations will pass
-    pw.expect("hoppscotch").toInclude("hopp");
-    pw.expect("hoppscotch").not.toInclude("scotch");
+    pw.expect("apilab").toInclude("api");
+    pw.expect("apilab").not.toInclude("postman");
 
     pw.expect(["apple", "banana", "coconut"]).toInclude("banana");
     pw.expect(["apple", "banana", "coconut"]).not.toInclude("grape");

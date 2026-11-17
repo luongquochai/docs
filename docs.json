@@ -126,11 +126,11 @@
               "guides/articles/connect-ai-clients-to-apilab-mcp",
               "guides/articles/set-up-opentelemetry-stack-with-docker",
               "guides/articles/audit-logs",
-              "guides/articles/restful-api-testing-with-hoppscotch",
+              "guides/articles/restful-api-testing-with-apilab",
               "guides/articles/understanding-graphql",
               "guides/articles/improving-your-api-workflow",
-              "guides/articles/uplifting-web-experience-with-hoppscotch-widgets",
-              "guides/articles/self-host-hoppscotch-on-your-own-servers",
+              "guides/articles/uplifting-web-experience-with-apilab-widgets",
+              "guides/articles/self-host-apilab-on-your-own-servers",
               "guides/articles/manage-an-enterprise-license-key"
             ]
           }
@@ -197,8 +197,16 @@
   },
   "redirects": [
     {
-      "source": "/source/path",
-      "destination": "/destination/path"
+      "source": "/guides/articles/restful-api-testing-with-hoppscotch",
+      "destination": "/guides/articles/restful-api-testing-with-apilab"
+    },
+    {
+      "source": "/guides/articles/uplifting-web-experience-with-hoppscotch-widgets",
+      "destination": "/guides/articles/uplifting-web-experience-with-apilab-widgets"
+    },
+    {
+      "source": "/guides/articles/self-host-hoppscotch-on-your-own-servers",
+      "destination": "/guides/articles/self-host-apilab-on-your-own-servers"
     }
   ]
 }

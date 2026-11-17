@@ -6,7 +6,7 @@ description: Set up API Lab on your servers for complete control and customizati
 
 Self-hosting API Lab gives you complete control over your API development workflow and allows you to deploy API Lab in your own data center or cloud, giving you greater control over data and security.
 
-Self-hosted API Lab comes in two variants - [Community](https://docs.app.apilab.work/documentation/self-host/community-edition/getting-started) and [Enterprise Edition](https://docs.app.apilab.work/documentation/self-host/enterprise-edition/getting-started), both of which can be deployed on systems that support Docker. You can host API Lab on your servers, providing a private workspace for the individuals or teams using it.
+Self-hosted API Lab ([getting started](/documentation/self-host/getting-started)) can be deployed on systems that support Docker. You can host API Lab on your servers, providing a private workspace for the individuals or teams using it.
 
 This guide covers the basics of self-hosting API Lab, including the configurations and settings needed to get started.
 
@@ -19,7 +19,7 @@ Before you start ensure that your system or environment meets the following requ
 - [Docker](https://docs.docker.com/engine/install) (v20+) - Docker should be properly installed and configured for containerization of your API Lab instance.
 - [Git](https://git-scm.com/download) - Required for version control and managing API Lab source code.
 
-Visit our [documentation](https://docs.app.apilab.work/documentation/self-host/community-edition/prerequisites) for a detailed guide on installing the prerequisite softwares.
+Visit our [documentation](/documentation/self-host/getting-started) for a detailed guide on installing the prerequisite softwares.
 
 ## Configuring the Environment
 
@@ -185,7 +185,7 @@ Once the environment variables are configured, you may now proceed to the next s
     1. **Using individual containers for the services** - API Lab Backend, API Lab Frontend and API Lab Admin Dashboard.
     2. **Using the AIO container** - a single container that provides all the services required to run API Lab.
     
-    For a streamlined setup, let's proceed with the AIO container. If you'd like to set up individual containers instead, [refer to the documentation](https://docs.app.apilab.work/documentation/self-host/community-edition/install-and-build#using-individual-containers-for-the-services).
+    For a streamlined setup, let's proceed with the AIO container. If you'd like to set up individual containers instead, [refer to the documentation](/documentation/self-host/install-and-build#using-individual-containers-for-the-services).
   </Step>
   <Step title="Pull the latest API Lab container">
     Pull the container from DockerHub with the following command. If a specific version isn't provided, it will automatically pull the latest version:

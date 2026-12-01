@@ -1,0 +1,56 @@
+---
+sidebarTitle: Desktop
+title: API Lab Desktop App
+description: Install API Lab on Linux and Windows and use it without a browser.
+---
+
+API Lab Desktop is the same API Lab you use at [app.apilab.work](https://app.apilab.work), in its own window. It signs in to the same account and syncs the same workspaces, so collections, environments and history follow you between the desktop app and the browser.
+
+<Card title="Download API Lab Desktop" iconType="light" icon="download" href="https://github.com/luongquochai/apilab/releases?q=desktop-v&expanded=true">
+  Linux and Windows builds are published with every release on GitHub.
+</Card>
+
+## Why use the desktop app
+
+- **No browser limits on requests.** The desktop app sends requests itself, so CORS does not apply and you do not need a proxy or the browser extension to reach `localhost` or internal hosts.
+- **Your session stays on your machine.** Sign-in tokens are kept in your operating system's credential store (the keyring on Linux, Credential Manager on Windows), not in a file.
+- **A window of its own.** API Lab sits in your taskbar like any other app instead of in a browser tab.
+
+## Install
+
+Pick the file for your platform from the [latest release](https://github.com/luongquochai/apilab/releases?q=desktop-v&expanded=true). Each release also carries `SHA256SUMS.txt` so you can check a download.
+
+<Tabs>
+  <Tab title="Linux">
+    **Debian, Ubuntu and derivatives** — install the `.deb`:
+
+    ```bash
+    sudo apt install ./APILab_Desktop_<version>_linux_amd64.deb
+    ```
+
+    **Any other distribution** — use the `.AppImage`:
+
+    ```bash
+    chmod +x APILab_Desktop_<version>_linux_amd64.AppImage
+    ./APILab_Desktop_<version>_linux_amd64.AppImage
+    ```
+
+    Builds are for x86_64 and need a glibc at least as new as Ubuntu 22.04's.
+  </Tab>
+  <Tab title="Windows">
+    - **Installer:** run the `.msi`.
+    - **Portable:** unzip `..._windows_x64_portable.zip` and run `apilab-desktop.exe`, nothing to install.
+
+    The builds are not code-signed yet, so Windows SmartScreen shows a warning the first time. Choose **More info** → **Run anyway**.
+  </Tab>
+</Tabs>
+
+<Note>macOS builds are not available yet. On a Mac, use [app.apilab.work](https://app.apilab.work), or install it as a [Progressive Web App](/documentation/clients/web#install-api-lab-pwa).</Note>
+
+## Sign in
+
+Click **Login** in the app. Your browser opens the API Lab sign-in page; once you are signed in there, the browser hands the session back to the desktop app and you can close the tab.
+
+## Updating
+
+The desktop app does not update itself yet. When a new version is announced in the [release notes](https://apilab.work), download it from the same releases page and install it over the old one — your data lives in your account, not in the app, so nothing is lost.
